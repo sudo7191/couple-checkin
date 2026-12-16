@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>我们的每日打卡</title>
+<style>
+  :root{ --pink:#ff6b9a; --ink:#3b2b33; --muted:#8a6b77; }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; padding:16px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(135deg,#ffe3ee,#fff8fb 45%,#e8f3ff);
+    color:var(--ink); min-height:100vh;
+  }
+  .app{ max-width:860px; margin:0 auto; }
+  header{ text-align:center; margin:8px 0 16px; }
+  h1{ margin:0; font-size:clamp(22px,5vw,34px); }
+  .subtitle{ color:var(--muted); margin:6px 0 0; font-size:14px; }
+  .sync-line{ font-size:12px; color:var(--muted); margin-top:6px; }
+  .sync-dot{
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:#ccc; margin-right:6px; vertical-align:middle;
+  }
+  .sync-dot.online{ background:#18a058; }
+  .card{
+    background:rgba(255,255,255,.92); border:1px solid #ffe0ea; border-radius:20px;
+    padding:16px; margin:12px 0; box-shadow:0 8px 24px rgba(255,107,154,.08);
+  }
+  h2{ font-size:17px; margin:0 0 10px; }
+  .today-date{ color:var(--muted); margin:0 0 12px; font-size:14px; }
+  .people{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:600px){ .people{ grid-template-columns:1fr; } }
+  .person{ background:#fff9fb; border-radius:14px; padding:12px; border:1px solid #ffe4ee; }
+  .person h3{ margin:0 0 6px; font-size:16px; }
+  .status{ font-size:13px; color:var(--muted); margin-bottom:8px; }
+  .status.done{ color:#18a058; font-weight:700; }
+  button{
+    border:0; border-radius:10px; padding:9px 12px; font-weight:700; cursor:pointer;
+    background:var(--pink); color:#fff; font:inherit; font-size:14px;
+  }
+  button:active{ transform:scale(.97); }
+  button.secondary{ background:#fff; color:var(--pink); border:1px solid #ffc2d6; }
+  input,select,textarea{
+    width:100%; border:1px solid #ffd6e5; border-radius:9px; padding:8px;
+    font:inherit; font-size:14px; background:#fff; color:var(--ink); margin-top:6px;
+  }
+  textarea{ resize:vertical; min-height:56px; }
+  .streak{
+    text-align:center; margin-top:12px; padding:10px; border-radius:12px;
+    background:linear-gradient(90deg,#fff0f5,#ffe0ec); font-weight:700; font-size:14px;
+  }
+  .streak span{ font-size:26px; color:var(--pink); }
+  .calendar{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .cal-head{ text-align:center; font-size:11px; color:var(--muted); padding:3px 0; }
+  .day{
+    min-height:46px; border-radius:8px; background:#fafafa; padding:5px;
+    font-size:11px; position:relative; border:1px solid #f0f0f0;
+  }
+  .day .num{ font-weight:700; }
+  .day.both{ background:#e8fff0; border-color:#b7f0c8; }
+  .day.partial{ background:#fff7d6; border-color:#ffe58f; }
+  .day.future{ opacity:.4; }
+  .dots{ position:absolute; bottom:4px; left:5px; display:flex; gap:2px; }
+  .dot{ width:5px; height:5px; border-radius:50%; background:#ddd; }
+  .dot.on-a{ background:var(--pink); }
+  .dot.on-b{ background:#4c8dff; }
+  .legend{ font-size:11px; color:var(--muted); margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; }
+  .settings{ display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+  .settings label{ flex:1; min-width:120px; font-size:12px; color:var(--muted); }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>💕 我们的每日打卡</h1>
+    <p class="subtitle" id="subtitle">只属于我们的小日子</p>
+    <p class="sync-line">
+      <span class="sync-dot" id="syncDot"></span><span id="syncText">连接云端...</span>
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>我们的名字</h2>
+    <div class="settings">
+      <label>我的名字<input id="nameInputA" placeholder="小明" /></label>
+      <label>TA的名字<input id="nameInputB" placeholder="小红" /></label>
+      <button id="saveNames">保存</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>今日打卡</h2>
+    <p class="today-date" id="todayDate"></p>
+    <div class="people">
+      <div class="person">
+        <h3 id="nameA">我</h3>
+        <div class="status" id="statusA">今日还没打卡</div>
+        <button id="btnA">打卡</button>
+        <select id="moodA">
+          <option value="">今天的心情</option>
+          <option value="😊">😊 开心</option>
+          <option value="🥰">🥰 想你</option>
+          <option value="😴">😴 好累</option>
+          <option value="😢">😢 有点难过</option>
+          <option value="😡">😡 生气气</option>
+        </select>
+        <textarea id="noteA" placeholder="今天想对TA说..."></textarea>
+      </div>
+      <div class="person">
+        <h3 id="nameB">TA</h3>
+        <div class="status" id="statusB">今日还没打卡</div>
+        <button id="btnB">打卡</button>
+        <select id="moodB">
+          <option value="">今天的心情</option>
+          <option value="😊">😊 开心</option>
+          <option value="🥰">🥰 想你</option>
+          <option value="😴">😴 好累</option>
+          <option value="😢">😢 有点难过</option>
+          <option value="😡">😡 生气气</option>
+        </select>
+        <textarea id="noteB" placeholder="今天想对TA说..."></textarea>
+      </div>
+    </div>
+    <div class="streak">连续共同打卡 <span id="streak">0</span> 天</div>
+  </section>
+
+  <section class="card">
+    <h2>本月记录</h2>
+    <div class="calendar" id="calendar"></div>
+    <div class="legend">
+      <span>🟩 双方都打卡</span><span>🟨 只有一方</span><span>🩷 我</span><span>💙 TA</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>数据备份</h2>
+    <div class="actions">
+      <button class="secondary" id="exportBtn">导出备份</button>
+      <button class="secondary" id="importBtn">导入备份</button>
+      <input type="file" id="importFile" accept="application/json" hidden />
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// ⚠️ 替换成你自己的两个值
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const ROW_ID = 'couple-main';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+const weekdays = ['一','二','三','四','五','六','日'];
+let state = { names:{ a:'我', b:'TA' }, records:{} };
+
+const pad = (n) => String(n).padStart(2,'0');
+const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+function ensureRecord(key){
+  if(!state.records[key]) state.records[key] = {
+    a:{ done:false, note:'', mood:'' },
+    b:{ done:false, note:'', mood:'' }
+  };
+  return state.records[key];
+}
+
+async function loadFromCloud(){
+  const { data, error } = await supabase
+    .from('couple_checkin')
+    .select('payload')
+    .eq('id', ROW_ID)
+    .maybeSingle();
+  if(error){ console.error(error); setSync(false,'读取失败'); return; }
+  if(data && data.payload) state = data.payload;
+  setSync(true,'已同步');
+  render();
+}
+
+async function saveToCloud(){
+  const { error } = await supabase
+    .from('couple_checkin')
+    .upsert({ id: ROW_ID, payload: state, updated_at: new Date().toISOString() });
+  if(error){ console.error(error); setSync(false,'保存失败'); return; }
+  setSync(true,'已同步');
+}
+
+function setSync(ok, text){
+  $('syncDot').classList.toggle('online', ok);
+  $('syncText').textContent = text;
+}
+
+function subscribeRealtime(){
+  supabase
+    .channel('couple-checkin-sync')
+    .on('postgres_changes',
+      { event:'*', schema:'public', table:'couple_checkin', filter:`id=eq.${ROW_ID}` },
+      (payload) => {
+        if(payload.new && payload.new.payload){
+          state = payload.new.payload;
+          render();
+        }
+      })
+    .subscribe();
+}
+
+function toggle(who){
+  const rec = ensureRecord(dateKey());
+  rec[who].done = !rec[who].done;
+  saveToCloud();
+  render();
+}
+
+function setNote(who, value){
+  const rec = ensureRecord(dateKey());
+  rec[who].note = value;
+  clearTimeout(window.__noteTimer);
+  window.__noteTimer = setTimeout(() => saveToCloud(), 400);
+}
+
+function setMood(who, value){
+  const rec = ensureRecord(dateKey());
+  rec[who].mood = value;
+  saveToCloud();
+}
+
+function getStreak(){
+  let count = 0;
+  let d = new Date();
+  while(true){
+    const rec = state.records[dateKey(d)];
+    if(rec && rec.a.done && rec.b.done){ count++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return count;
+}
+
+function render(){
+  $('nameA').textContent = state.names.a;
+  $('nameB').textContent = state.names.b;
+  $('subtitle').textContent = `只属于 ${state.names.a} 和 ${state.names.b} 的小日子`;
+  $('nameInputA').value = state.names.a;
+  $('nameInputB').value = state.names.b;
+  $('todayDate').textContent = new Date().toLocaleDateString('zh-CN',{
+    year:'numeric', month:'long', day:'numeric', weekday:'long'
+  });
+  updatePerson('a');
+  updatePerson('b');
+  $('streak').textContent = getStreak();
+  renderCalendar();
+}
+
+function updatePerson(who){
+  const rec = ensureRecord(dateKey());
+  const upper = who.toUpperCase();
+  const status = $(`status${upper}`);
+  const btn = $(`btn${upper}`);
+  const note = $(`note${upper}`);
+  const mood = $(`mood${upper}`);
+
+  if(rec[who].done){
+    status.textContent = `${state.names[who]} 今日已打卡 ✅`;
+    status.classList.add('done');
+    btn.textContent = '取消打卡';
+    btn.classList.add('secondary');
+  } else {
+    status.textContent = `${state.names[who]} 今日还没打卡`;
+    status.classList.remove('done');
+    btn.textContent = '打卡';
+    btn.classList.remove('secondary');
+  }
+
+  if(document.activeElement !== note) note.value = rec[who].note || '';
+  mood.value = rec[who].mood || '';
+}
+
+function renderCalendar(){
+  const cal = $('calendar');
+  cal.innerHTML = '';
+  weekdays.forEach(w => {
+    const el = document.createElement('div');
+    el.className = 'cal-head';
+    el.textContent = w;
+    cal.appendChild(el);
+  });
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const first = new Date(year, month, 1);
+  const offset = (first.getDay() + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const today = dateKey();
+
+  for(let i = 0; i < offset; i++) cal.appendChild(document.createElement('div'));
+
+  for(let day = 1; day <= days; day++){
+    const key = `${year}-${pad(month+1)}-${pad(day)}`;
+    const rec = state.records[key];
+    const both = !!(rec && rec.a.done && rec.b.done);
+    const partial = !!(rec && (rec.a.done || rec.b.done) && !both);
+
+    const div = document.createElement('div');
+    div.className = 'day'
+      + (both ? ' both' : partial ? ' partial' : '')
+      + (key > today ? ' future' : '');
+
+    div.innerHTML = `
+      <div class="num">${day}</div>
+      <div class="dots">
+        <i class="dot ${rec && rec.a.done ? 'on-a' : ''}"></i>
+        <i class="dot ${rec && rec.b.done ? 'on-b' : ''}"></i>
+      </div>
+    `;
+    cal.appendChild(div);
+  }
+}
+
+$('saveNames').addEventListener('click', () => {
+  state.names = {
+    a: $('nameInputA').value.trim() || '我',
+    b: $('nameInputB').value.trim() || 'TA'
+  };
+  saveToCloud();
+  render();
+});
+
+$('btnA').addEventListener('click', () => toggle('a'));
+$('btnB').addEventListener('click', () => toggle('b'));
+$('noteA').addEventListener('input', e => setNote('a', e.target.value));
+$('noteB').addEventListener('input', e => setNote('b', e.target.value));
+$('moodA').addEventListener('change', e => setMood('a', e.target.value));
+$('moodB').addEventListener('change', e => setMood('b', e.target.value));
+
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `couple-checkin-${dateKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      state = JSON.parse(reader.result);
+      saveToCloud();
+      render();
+      alert('导入成功');
+    } catch {
+      alert('文件格式不对');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+loadFromCloud().then(() => subscribeRealtime());
+</script>
+</body>
+</html>
